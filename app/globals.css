@@ -3,13 +3,72 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 248, 250, 252;
-  --background-start-rgb: 9, 13, 20;
-  --background-end-rgb: 9, 13, 20;
+  --background: 245 247 250;
+  --surface: 255 255 255;
+  --surface-card: 238 241 245;
+  --border: 232 236 241;
+  --foreground: 15 42 61;
+  --muted: 122 138 153;
+  --primary: 15 154 148;
+  --primary-hover: 11 130 126;
+  --primary-soft: 227 245 244;
+  --up: 18 161 80;
+  --down: 217 45 32;
+}
+.dark {
+  --background: 12 22 32;
+  --surface: 19 33 45;
+  --surface-card: 27 44 58;
+  --border: 34 51 66;
+  --foreground: 232 240 246;
+  --muted: 139 160 177;
+  --primary: 28 184 176;
+  --primary-hover: 20 160 153;
+  --primary-soft: 18 54 58;
+  --up: 52 211 120;
+  --down: 248 113 113;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: #090D14;
+  background: rgb(var(--background));
+  color: rgb(var(--foreground));
   min-height: 100vh;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+@layer components {
+  .card { @apply bg-surface border border-border rounded-2xl p-5 transition duration-300; }
+  .lift { @apply hover:-translate-y-1 hover:shadow-lift; }
+  .btn { @apply inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-semibold transition hover:border-primary hover:-translate-y-px active:scale-95 disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-primary/25 transition hover:bg-primary-hover hover:-translate-y-0.5 active:scale-95; }
+  .chip { @apply rounded-full border border-border bg-surface px-4 py-1 text-xs transition hover:border-primary; }
+  .chip-on { @apply border-primary bg-primary-soft text-primary; }
+  .input { @apply rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20; }
+}
+
+/* ---------- motion ---------- */
+.rise { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.slide { animation: slide .4s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.ln { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s ease-out forwards; }
+.area { opacity: 0; animation: fadein 1s .7s forwards; }
+.bar-grow { transform-origin: left; animation: grow 1s var(--d, .4s) cubic-bezier(.2,.7,.2,1) both; }
+.hero-bg { background: linear-gradient(120deg, #0b827e, #20b5af, #0b827e); background-size: 200% 100%; animation: flow 10s ease-in-out infinite alternate; }
+.orb { animation: float 8s ease-in-out infinite; }
+.shim { background: linear-gradient(90deg, rgb(var(--surface-card)) 25%, rgb(var(--border)) 50%, rgb(var(--surface-card)) 75%); background-size: 200% 100%; animation: shim 1.3s infinite; }
+@property --a { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
+.donut { -webkit-mask: conic-gradient(#000 var(--a), transparent 0); mask: conic-gradient(#000 var(--a), transparent 0); animation: sweep 1.3s .4s cubic-bezier(.3,.7,.2,1) both; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes slide { from { opacity: 0; transform: translateX(-14px); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fadein { to { opacity: 1; } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes sweep { from { --a: 0deg; } }
+@keyframes flow { to { background-position: 100% 0; } }
+@keyframes float { 50% { transform: translate(-14px, 10px); } }
+@keyframes shim { to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
 }
