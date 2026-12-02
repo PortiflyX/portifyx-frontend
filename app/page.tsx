@@ -1,63 +1,51 @@
 'use client';
 
 import { usePortfolio } from '@/lib/api';
+import { useToday } from '@/lib/format';
+import { num, topN } from '@/lib/portfolio';
+import { stagger } from '@/lib/ui';
 import { NetWorthCard } from '@/components/portfolio/net-worth-card';
-import { ExchangeConnectCard } from '@/components/portfolio/exchange-connect-card';
-import { AssetBreakdown } from '@/components/portfolio/asset-breakdown';
+import { StatCards } from '@/components/portfolio/stat-cards';
+import { ValueChart } from '@/components/portfolio/value-chart';
+import { AllocationCard } from '@/components/portfolio/allocation-card';
 import { HoldingTable } from '@/components/portfolio/holding-table';
-import { Bell, User } from 'lucide-react';
+import { byExchange } from '@/lib/portfolio';
+import { Async, Skeleton } from '@/components/ui/states';
+import { PageHeader } from '@/components/ui/page-header';
+
+const ASSET_COLORS = ['#f7931a', '#627eea', '#9945ff', '#8a97a3'];
+const EX_COLORS = ['#4ade80', '#eab308', '#60a5fa', '#c084fc'];
 
 export default function DashboardPage() {
-  const { data: portfolio, isLoading, refetch } = usePortfolio("user_demo");
+  const q = usePortfolio();
+  const today = useToday();
 
   return (
-    <main className="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
-      {/* Top Header */}
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-            Portfolio Overview
-          </h1>
-          <p className="text-xs sm:text-sm text-muted">
-            Aggregated real-time balances from connected exchanges.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button 
-            className="p-2 text-muted hover:text-white bg-surface hover:bg-surface-card rounded-xl border border-border transition-colors"
-            title="Notifications"
-          >
-            <Bell className="w-4 h-4" />
-          </button>
-          
-          <div className="flex items-center gap-2 pl-2 border-l border-border">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-xs font-bold text-black shadow-md">
-              KU
-            </div>
-            <div className="hidden sm:block text-left">
-              <span className="block text-xs font-bold text-white">Peeranat</span>
-              <span className="block text-[10px] text-muted">Pro Trader</span>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Net Worth Card */}
-      <NetWorthCard 
-        portfolio={portfolio} 
-        isLoading={isLoading} 
-        onRefresh={() => refetch()} 
+    <main className="mx-auto w-full max-w-[1600px] space-y-4 p-4 sm:p-6 lg:p-8">
+      <PageHeader
+        title="สวัสดีครับ, คุณนัท" sub="ภาพรวมพอร์ตของคุณวันนี้" badge={q.data?.mock}
+        right={<span className="hidden text-[11px] text-muted sm:block">{today}</span>}
       />
-
-      {/* Connect Exchange Wizard */}
-      <ExchangeConnectCard />
-
-      {/* Asset Breakdown & Allocation */}
-      <AssetBreakdown allocations={portfolio?.allocations} />
-
-      {/* Aggregated Holding Table */}
-      <HoldingTable holdings={portfolio?.holdings} />
+      <Async q={q} skeleton={<><Skeleton className="h-[200px]" /><Skeleton className="h-28" /><Skeleton className="h-[320px]" /></>}>
+        {({ value: p }) => {
+          const assets = topN(p.allocations.map((a) => ({ label: a.asset, pct: num(a.percentage) })), 3);
+          const exchanges = topN(byExchange(p.holdings).map((e) => ({ label: e.name, pct: e.pct })), 3);
+          return (
+            <>
+              <div className="rise" style={stagger(1)}><NetWorthCard portfolio={p} isFetching={q.isFetching} onRefresh={() => q.refetch()} /></div>
+              <StatCards portfolio={p} />
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-[2fr_1fr_1fr]">
+                <ValueChart i={7} />
+                <AllocationCard i={8} title="สัดส่วนตามเหรียญ" sub="Allocation by asset" items={assets} colors={ASSET_COLORS}
+                  note={(t) => `${t.label} คิดเป็น ${Math.round(t.pct)}% ของพอร์ตคุณ`} />
+                <AllocationCard i={9} title="สัดส่วนตาม Exchange" sub="Allocation by exchange" items={exchanges} colors={EX_COLORS}
+                  note={(t) => `สินทรัพย์ ${Math.round(t.pct)}% อยู่ที่ ${t.label}`} />
+              </div>
+              <HoldingTable holdings={p.holdings} i={10} />
+            </>
+          );
+        }}
+      </Async>
     </main>
   );
 }

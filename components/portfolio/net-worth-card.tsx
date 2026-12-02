@@ -1,106 +1,44 @@
 'use client';
 
-import { Eye, EyeOff, TrendingUp, RefreshCw } from 'lucide-react';
-import { usePortfolioStore } from '@/lib/store';
+import { RefreshCw } from 'lucide-react';
 import { PortfolioData } from '@/lib/api';
+import { ago, useFmt } from '@/lib/format';
+import { num } from '@/lib/portfolio';
+import { CountUp } from '@/components/ui/count-up';
 
-interface NetWorthCardProps {
-  portfolio?: PortfolioData;
-  isLoading: boolean;
-  onRefresh?: () => void;
-}
+interface NetWorthCardProps { portfolio: PortfolioData; isFetching: boolean; onRefresh: () => void }
 
-export function NetWorthCard({ portfolio, isLoading, onRefresh }: NetWorthCardProps) {
-  const { isBalanceMasked, toggleBalanceMasking, activeCurrency, setCurrency } = usePortfolioStore();
-
-  const formattedValue = () => {
-    if (isBalanceMasked) {
-      return activeCurrency === 'THB' ? '฿ ••••••••' : '$ ••••••••';
-    }
-    if (!portfolio) return '—';
-
-    const num = parseFloat(
-      activeCurrency === 'THB' ? portfolio.total_net_worth_thb : portfolio.total_net_worth_usd
-    );
-    const prefix = activeCurrency === 'THB' ? '฿ ' : '$ ';
-    return prefix + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
-
-  const formattedChange = () => {
-    if (isBalanceMasked) return '+ •••• (••••%)';
-    if (!portfolio) return '—';
-    const thbChange = parseFloat(portfolio.change_24h_thb).toLocaleString('en-US', { minimumFractionDigits: 2 });
-    return `+฿${thbChange} (+${portfolio.change_24h_percent}%)`;
-  };
+export function NetWorthCard({ portfolio, isFetching, onRefresh }: NetWorthCardProps) {
+  const { money, sgn, masked, currency } = useFmt();
+  const thb = num(portfolio.total_net_worth_thb);
+  const usd = num(portfolio.total_net_worth_usd);
+  const ch = num(portfolio.change_24h_thb);
+  const pct = num(portfolio.change_24h_percent);
+  const other = currency === 'THB'
+    ? `$${usd.toLocaleString('en-US', { maximumFractionDigits: 2 })} USD`
+    : `฿${thb.toLocaleString('en-US', { maximumFractionDigits: 2 })} THB`;
 
   return (
-    <div className="bg-gradient-to-br from-surface to-surface-card border border-border rounded-2xl p-6 relative overflow-hidden shadow-xl">
-      {/* Decorative background glow */}
-      <div className="absolute top-0 right-0 -mr-16 -mt-16 w-56 h-56 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <span className="text-xs uppercase font-semibold tracking-wider text-muted">Total Net Worth</span>
-          <button
-            onClick={toggleBalanceMasking}
-            className="text-muted hover:text-white p-1 rounded-lg transition-colors"
-            title={isBalanceMasked ? "Show balances" : "Hide balances"}
-          >
-            {isBalanceMasked ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+    <div className="hero-bg relative overflow-hidden rounded-[18px] p-6 text-white sm:px-7">
+      <i className="orb pointer-events-none absolute -right-14 -top-28 h-72 w-72 rounded-full bg-white/10" />
+      <i className="orb pointer-events-none absolute bottom-[-150px] right-48 h-56 w-56 rounded-full bg-white/10 [animation-delay:-3s]" />
+      <div className="relative">
+        <div className="text-sm">มูลค่าพอร์ตทั้งหมด<div className="text-[11px] opacity-80">Total net worth</div></div>
+        <div className="tabular my-1.5 text-4xl font-bold sm:text-5xl">
+          <CountUp value={thb} format={(n) => money(n, 2)} ms={1600} />
+        </div>
+        <div className="text-sm">
+          {masked ? '••••' : other}
+          <span className="ml-2.5 rounded-full bg-white/20 px-3 py-0.5 text-xs">
+            {ch < 0 ? '▼' : '▲'} {sgn(ch, 2)} ({pct > 0 ? '+' : ''}{pct}%) 24 ชม.
+          </span>
+        </div>
+        <div className="mt-5 flex items-center justify-between border-t border-white/20 pt-3.5 text-xs">
+          <span>อัปเดตล่าสุด {ago(portfolio.updated_at)}</span>
+          <button onClick={onRefresh} className="flex items-center gap-1.5 hover:underline">
+            <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} /> ซิงค์ข้อมูล
           </button>
         </div>
-
-        {/* Currency Switcher & Refresh */}
-        <div className="flex items-center gap-2">
-          <div className="flex bg-surface rounded-xl p-0.5 border border-border">
-            <button
-              onClick={() => setCurrency('THB')}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all ${
-                activeCurrency === 'THB' ? 'bg-primary text-black shadow-sm' : 'text-muted hover:text-white'
-              }`}
-            >
-              THB
-            </button>
-            <button
-              onClick={() => setCurrency('USD')}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all ${
-                activeCurrency === 'USD' ? 'bg-primary text-black shadow-sm' : 'text-muted hover:text-white'
-              }`}
-            >
-              USD
-            </button>
-          </div>
-
-          {onRefresh && (
-            <button
-              onClick={onRefresh}
-              className="p-1.5 text-muted hover:text-white hover:bg-surface rounded-xl border border-border transition-colors"
-              title="Refresh balances"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Big Balance Display */}
-      <div className="mb-4">
-        <div className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white font-mono">
-          {isLoading ? (
-            <span className="animate-pulse text-muted">Loading...</span>
-          ) : (
-            formattedValue()
-          )}
-        </div>
-      </div>
-
-      {/* 24h Performance indicator */}
-      <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-        <div className="flex items-center gap-1 bg-primary/10 px-2.5 py-1 rounded-lg border border-primary/20">
-          <TrendingUp className="w-4 h-4" />
-          <span>{formattedChange()}</span>
-        </div>
-        <span className="text-xs text-muted font-normal">Past 24 Hours</span>
       </div>
     </div>
   );

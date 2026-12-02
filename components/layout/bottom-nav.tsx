@@ -1,31 +1,26 @@
 'use client';
 
-import { LayoutDashboard, Wallet, ArrowLeftRight, History, Settings } from 'lucide-react';
+import clsx from 'clsx';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { NAV } from '@/lib/nav';
 
 export function BottomNav() {
-  const tabs = [
-    { label: 'Overview', icon: LayoutDashboard, active: true },
-    { label: 'Assets', icon: Wallet, active: false },
-    { label: 'Exchanges', icon: ArrowLeftRight, active: false },
-    { label: 'History', icon: History, active: false },
-    { label: 'Settings', icon: Settings, active: false },
-  ];
-
+  const path = usePathname();
   return (
-    <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-surface/95 backdrop-blur-md border-t border-border z-50 px-3 py-2">
+    <nav aria-label="เมนูหลัก" className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-surface/95 px-3 py-2 backdrop-blur-md lg:hidden">
       <div className="flex items-center justify-around">
-        {tabs.map((tab) => (
-          <button
-            key={tab.label}
-            className={`flex flex-col items-center gap-1 py-1 px-3 rounded-lg text-[10px] font-medium transition-colors ${
-              tab.active ? 'text-primary' : 'text-muted hover:text-white'
-            }`}
-          >
-            <tab.icon className="w-5 h-5" />
-            <span>{tab.label}</span>
-          </button>
-        ))}
+        {NAV.map(({ href, th, icon: Icon }) => {
+          const on = href === '/' ? path === '/' : path.startsWith(href);
+          return (
+            <Link key={href} href={href} aria-current={on ? 'page' : undefined}
+              className={clsx('flex flex-col items-center gap-1 rounded-lg px-3 py-1 text-[10px] font-medium transition-colors', on ? 'text-primary' : 'text-muted hover:text-foreground')}>
+              <Icon className="h-5 w-5" />
+              <span>{th}</span>
+            </Link>
+          );
+        })}
       </div>
-    </div>
+    </nav>
   );
 }
